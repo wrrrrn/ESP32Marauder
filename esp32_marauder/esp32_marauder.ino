@@ -313,7 +313,7 @@ void setup()
   #endif
 
   wifi_scan_obj.StartScan(WIFI_SCAN_OFF);
-  
+
   Serial.println(F("CLI Ready"));
   cli_obj.RunSetup();
 }
