@@ -2268,6 +2268,14 @@ void WiFiScan::RunSetupGPSTracker(uint8_t scan_mode) {
 bool WiFiScan::RunGPSInfo(bool tracker, bool display, bool poi) {
   bool return_val = true;
   #ifdef HAS_GPS
+    #ifdef MARAUDER_CYD_2USB_GPS_BATTERY
+      // Check for serial input to break out of GPS flooding
+      if (Serial.available() > 0) {
+        this->currentScanMode = WIFI_SCAN_OFF;
+        Serial.println(F("\nGPS data mode stopped - CLI restored"));
+        return false;
+      }
+    #endif
     String text=gps_obj.getText();
 
     if (tracker) {

@@ -73,6 +73,11 @@ class GpsInterface {
     String generateGXgga();
     String generateGXrmc();
 
+    // Runtime GPS control
+    void enableGPS();
+    void disableGPS();
+    bool isGPSUserEnabled();
+
   private:
     enum type_t {
       GPSTYPE_NATIVE = 0,

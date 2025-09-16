@@ -1,4 +1,8 @@
 #include "GpsInterface.h"
+#ifdef HAS_GPS
+  #include "settings.h"
+  extern Settings settings_obj;
+#endif
 
 #ifdef HAS_GPS
 
@@ -11,6 +15,18 @@ MicroNMEA nmea(nmeaBuffer, sizeof(nmeaBuffer));
 HardwareSerial Serial2(GPS_SERIAL_INDEX);
 
 void GpsInterface::begin() {
+  // Check if GPS is enabled by user setting
+  bool gps_user_enabled = settings_obj.loadSetting<bool>("EnableGPS");
+
+  if (!gps_user_enabled) {
+    #ifdef MARAUDER_CYD_2USB_GPS_BATTERY
+      Serial.println("GPS disabled by user setting (recommended for CYD 2USB GPS+Battery due to GPIO 1/3 conflict)");
+    #else
+      Serial.println("GPS disabled by user setting");
+    #endif
+    this->gps_enabled = false;
+    return; // Skip all GPS initialization
+  }
 
   /*#ifdef MARAUDER_MINI
     pinMode(26, OUTPUT);
@@ -24,7 +40,6 @@ void GpsInterface::begin() {
     delay(100);
   #endif*/
 
-  
   Serial2.begin(9600, SERIAL_8N1, GPS_TX, GPS_RX);
 
   MicroNMEA::sendSentence(Serial2, "$PSTMSETPAR,1201,0x00000042");
@@ -49,7 +64,6 @@ void GpsInterface::begin() {
     this->gps_enabled = false;
     Serial.println("GPS Not Found");
   }
-  
 
   this->type_flag=GPSTYPE_NATIVE; //enforce default
   this->disable_queue(); //init the queue, disabled, kill NULLs
@@ -677,6 +691,11 @@ String GpsInterface::getNmeaNotparsed() {
 }
 
 void GpsInterface::main() {
+  // Skip GPS processing if disabled by user setting
+  if (!this->isGPSUserEnabled()) {
+    return;
+  }
+
   while (Serial2.available()) {
     //Fetch the character one by one
     char c = Serial2.read();
@@ -694,4 +713,21 @@ void GpsInterface::main() {
     this->setGPSInfo();
   }
 }
+
+// Runtime GPS control methods
+void GpsInterface::enableGPS() {
+  settings_obj.saveSetting<bool>("EnableGPS", true);
+  Serial.println("GPS enabled in settings (restart may be required)");
+}
+
+void GpsInterface::disableGPS() {
+  settings_obj.saveSetting<bool>("EnableGPS", false);
+  this->gps_enabled = false;
+  Serial.println("GPS disabled");
+}
+
+bool GpsInterface::isGPSUserEnabled() {
+  return settings_obj.loadSetting<bool>("EnableGPS");
+}
+
 #endif

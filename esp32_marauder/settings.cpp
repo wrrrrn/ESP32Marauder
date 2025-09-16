@@ -350,6 +350,18 @@ bool Settings::createDefaultSettings(fs::FS &fs, bool spec, uint8_t index, Strin
     jsonBuffer["Settings"][6]["range"]["min"] = "";
     jsonBuffer["Settings"][6]["range"]["max"] = "";
 
+    #ifdef HAS_GPS
+      jsonBuffer["Settings"][7]["name"] = "EnableGPS";
+      jsonBuffer["Settings"][7]["type"] = "bool";
+      #ifdef MARAUDER_CYD_2USB
+        jsonBuffer["Settings"][7]["value"] = false; // Default to disabled for CYD 2USB to prevent CLI flooding
+      #else
+        jsonBuffer["Settings"][7]["value"] = true; // Default to enabled
+      #endif
+      jsonBuffer["Settings"][7]["range"]["min"] = false;
+      jsonBuffer["Settings"][7]["range"]["max"] = true;
+    #endif
+
     //jsonBuffer.printTo(settingsFile);
     if (serializeJson(jsonBuffer, settingsFile) == 0) {
       Serial.println(F("Failed to write to file"));

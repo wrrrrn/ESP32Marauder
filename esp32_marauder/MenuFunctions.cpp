@@ -1930,10 +1930,9 @@ void MenuFunctions::RunSetup()
   bluetoothMenu.list = new LinkedList<MenuNode>(); // Get list in third menu ready
   deviceMenu.list = new LinkedList<MenuNode>();
   #ifdef HAS_GPS
-    if (gps_obj.getGpsModuleStatus()) {
-      gpsMenu.list = new LinkedList<MenuNode>();
-      gpsInfoMenu.list = new LinkedList<MenuNode>();
-    }
+    // Always create GPS menu structures - content will be conditional
+    gpsMenu.list = new LinkedList<MenuNode>();
+    gpsInfoMenu.list = new LinkedList<MenuNode>();
   #endif
 
   // Device menu stuff
@@ -3353,13 +3352,15 @@ void MenuFunctions::RunSetup()
 
   // GPS Menu
   #ifdef HAS_GPS
-    if (gps_obj.getGpsModuleStatus()) {
-      gpsMenu.parentMenu = &mainMenu; // Main Menu is second menu parent
+    gpsMenu.parentMenu = &mainMenu; // Main Menu is second menu parent
 
-      this->addNodes(&gpsMenu, text09, TFTLIGHTGREY, NULL, 0, [this]() {
-        this->changeMenu(gpsMenu.parentMenu);
-      });
+    this->addNodes(&gpsMenu, text09, TFTLIGHTGREY, NULL, 0, [this]() {
+      this->changeMenu(gpsMenu.parentMenu);
+    });
 
+    // Check if GPS is enabled by user setting
+    if (gps_obj.getGpsModuleStatus() && gps_obj.isGPSUserEnabled()) {
+      // GPS is enabled - show all GPS functions
       this->addNodes(&gpsMenu, "GPS Data", TFTRED, NULL, GPS_MENU, [this]() {
         wifi_scan_obj.currentScanMode = WIFI_SCAN_GPS_DATA;
         this->changeMenu(&gpsInfoMenu);
@@ -3384,7 +3385,12 @@ void MenuFunctions::RunSetup()
         this->changeMenu(&gpsPOIMenu);
       });
 
-      // GPS POI Menu
+      this->addNodes(&gpsMenu, "Disable GPS", TFTGREY, NULL, GPS_MENU, [this]() {
+        gps_obj.disableGPS();
+        this->changeMenu(&gpsMenu);
+      });
+
+      // GPS POI Menu (only when GPS enabled)
       gpsPOIMenu.parentMenu = &gpsMenu;
       this->addNodes(&gpsPOIMenu, text09, TFTLIGHTGREY, NULL, 0, [this]() {
         wifi_scan_obj.currentScanMode = GPS_POI;
@@ -3409,14 +3415,24 @@ void MenuFunctions::RunSetup()
         this->changeMenu(&gpsPOIMenu);
       });
 
-      // GPS Info Menu
+      // GPS Info Menu (only when GPS enabled)
       gpsInfoMenu.parentMenu = &gpsMenu;
       this->addNodes(&gpsInfoMenu, text09, TFTLIGHTGREY, NULL, 0, [this]() {
         if(wifi_scan_obj.currentScanMode != GPS_TRACKER)
           wifi_scan_obj.currentScanMode = WIFI_SCAN_OFF;
         wifi_scan_obj.StartScan(WIFI_SCAN_OFF);
         this->changeMenu(gpsInfoMenu.parentMenu);
-      }); 
+      });
+    } else {
+      // GPS is disabled - show enable option and status
+      this->addNodes(&gpsMenu, "GPS DISABLED", TFTGREY, NULL, 0, [this]() {
+        // Just display status, no action
+      });
+
+      this->addNodes(&gpsMenu, "Enable GPS", TFTGREEN, NULL, GPS_MENU, [this]() {
+        gps_obj.enableGPS();
+        this->changeMenu(&gpsMenu);
+      });
     }
   #endif
 
