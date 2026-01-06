@@ -3,3 +3,8 @@
 .vscode/c_cpp_properties.json
 .vscode/settings.json
 esp32_marauder/.vscode/settings.json
+
+# Personal local files
+CLAUDE.md
+.DS_Store
+.idea/
